@@ -1,0 +1,134 @@
+import "SabakaUI.dll" as ui;
+
+ui.title("Угадай число");
+ui.size(420, 580);
+ui.load("index.html");
+
+// ── LCG псевдорандом ──────────────────────────────────────────────────────────
+// seed = текущее время в миллисекундах (через строку часов*3600+мин*60+сек)
+// Используем простой LCG: next = (a*seed + c) % m
+int seed = 42;
+
+// Простой LCG с маленькими числами — не переполняет int
+// m=10007 (простое), a=41, c=2531
+// Период 10007 — более чем достаточно для игры
+int lcgNext() {
+    seed = seed * 41 + 2531;
+    seed = seed - (seed / 10007) * 10007;
+    return seed;
+}
+
+int randomInt(int lo, int hi) {
+    int r = lcgNext();
+    int range = hi - lo + 1;
+    // Несколько итераций для лучшего перемешивания
+    r = lcgNext();
+    r = lcgNext();
+    int result = lo + r - (r / range) * range;
+    return result;
+}
+
+// ── Состояние игры ────────────────────────────────────────────────────────────
+int secret  = 0;
+int tries   = 0;
+int maxTries = 10;
+int playing  = 0;   // 0=idle 1=playing 2=won 3=lost
+
+// ── parseInt ──────────────────────────────────────────────────────────────────
+int parseInt(string s) {
+    int result = 0;
+    int i = 0;
+    while (i < s.length) {
+        string c = s[i];
+        int d = 0;
+        if (c == "1") { d = 1; } if (c == "2") { d = 2; }
+        if (c == "3") { d = 3; } if (c == "4") { d = 4; }
+        if (c == "5") { d = 5; } if (c == "6") { d = 6; }
+        if (c == "7") { d = 7; } if (c == "8") { d = 8; }
+        if (c == "9") { d = 9; }
+        result = result * 10 + d;
+        i = i + 1;
+    }
+    return result;
+}
+
+// ── intToStr ──────────────────────────────────────────────────────────────────
+string intToStr(int n) {
+    if (n == 0) { return "0"; }
+    bool neg = false;
+    if (n < 0) { neg = true; n = n * -1; }
+    string s = "";
+    while (n > 0) {
+        int d = n - (n / 10) * 10;
+        string ch = "0";
+        if (d == 1) { ch = "1"; } if (d == 2) { ch = "2"; }
+        if (d == 3) { ch = "3"; } if (d == 4) { ch = "4"; }
+        if (d == 5) { ch = "5"; } if (d == 6) { ch = "6"; }
+        if (d == 7) { ch = "7"; } if (d == 8) { ch = "8"; }
+        if (d == 9) { ch = "9"; }
+        s = ch + s;
+        n = n / 10;
+    }
+    if (neg) { s = "-" + s; }
+    return s;
+}
+
+// ── Новая игра ────────────────────────────────────────────────────────────────
+void startGame(string seedStr) {
+    // Используем переданный seed из JS (Date.now() % 100000)
+    seed = parseInt(seedStr);
+    secret  = randomInt(1, 100);
+    tries   = 0;
+    playing = 1;
+
+    ui.set("hint",   "Я загадал число от 1 до 100");
+    ui.set("tries",  "0 / " + intToStr(maxTries));
+    ui.set("state",  "playing");
+    ui.set("secret", "");
+}
+
+// ── Угадать ───────────────────────────────────────────────────────────────────
+void makeGuess(string numStr) {
+    if (playing != 1) { return; }
+
+    int guess = parseInt(numStr);
+    tries = tries + 1;
+    int left = maxTries - tries;
+
+    ui.set("tries", intToStr(tries) + " / " + intToStr(maxTries));
+
+    if (guess == secret) {
+        playing = 2;
+        ui.set("hint",  "🎉 Правильно! Это было " + intToStr(secret));
+        ui.set("state", "won");
+        ui.set("secret", intToStr(secret));
+        return;
+    }
+
+    if (tries >= maxTries) {
+        playing = 3;
+        ui.set("hint",  "😢 Попытки кончились. Было: " + intToStr(secret));
+        ui.set("state", "lost");
+        ui.set("secret", intToStr(secret));
+        return;
+    }
+
+    if (guess < secret) {
+        if (left == 1) {
+            ui.set("hint", "📈 Больше! Последняя попытка...");
+        } else {
+            ui.set("hint", "📈 Больше! Осталось " + intToStr(left));
+        }
+    } else {
+        if (left == 1) {
+            ui.set("hint", "📉 Меньше! Последняя попытка...");
+        } else {
+            ui.set("hint", "📉 Меньше! Осталось " + intToStr(left));
+        }
+    }
+    ui.set("state", "playing");
+}
+
+ui.on("start", "startGame");
+ui.on("guess", "makeGuess");
+ui.run();

@@ -1,0 +1,16 @@
+{
+  "name": "GuessTheNumber",
+  "version": "1.0.0",
+  "entry": "entry.sabaka",
+  "sre_target": "1.0",
+  "dlls": [
+    { "file": "SabakaUI.dll",    "alias": "ui" },
+    { "file": "SabakaUIWpf.dll", "alias": null },
+    { "file": "Microsoft.Web.WebView2.Core.dll", "alias": null },
+    { "file": "Microsoft.Web.WebView2.Wpf.dll", "alias": null },
+    { "file": "PresentationNative_cor3.dll", "alias": null },
+    { "file": "vcruntime140_cor3.dll", "alias": null },
+    { "file": "WebView2Loader.dll", "alias": null },
+    { "file": "wpfgfx_cor3.dll", "alias": null }
+  ]
+}
